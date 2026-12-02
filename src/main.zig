@@ -1,15 +1,17 @@
 const std = @import("std");
 const c = @import("libc");
+const linux = std.os.linux;
 
-const version = "1.0.0";
+const version = "1.1.0";
 const width = 70;
 const bar_width = 12;
+const percent_width = 5;
 
 const help =
     \\Usage: sys-status [--compact] [--no-color]
     \\
-    \\Print a snapshot of Linux load, / usage, RAM, swap, and process count.
-    \\  --compact   Print a two-line summary.
+    \\Print Linux load, disk usage, RAM, swap, process count, and uptime.
+    \\  --compact   Print a three-line summary.
     \\  --no-color  Print without ANSI colors.
     \\  --version   Print the version.
     \\  --help      Show this help.
@@ -40,13 +42,12 @@ const Usage = struct {
         return asFloat(self.used) / asFloat(@max(self.total, 1));
     }
 
-    fn format(self: Usage, buffer: []u8, percent: u32) ![]const u8 {
+    fn format(self: Usage, buffer: []u8) ![]const u8 {
         var used_buffer: [32]u8 = undefined;
         var total_buffer: [32]u8 = undefined;
-        return std.fmt.bufPrint(buffer, "{s} / {s}   [{d: >3}%]", .{
+        return std.fmt.bufPrint(buffer, "{s} / {s}", .{
             try sizeText(&used_buffer, self.used),
             try sizeText(&total_buffer, self.total),
-            percent,
         });
     }
 };
@@ -110,8 +111,26 @@ fn processCount() !usize {
     return count;
 }
 
-fn row(writer: *std.Io.Writer, colors: Palette, label: []const u8, value: []const u8, ratio: ?f64) !void {
+fn uptime(buffer: []u8) ![]const u8 {
+    var boot_clock: linux.timespec = undefined;
+    if (linux.clock_gettime(.BOOTTIME, &boot_clock) != 0) return error.ReadUptime;
+    const seconds: u64 = @intCast(boot_clock.sec);
+    const days = seconds / 86_400;
+    const hours = seconds / 3_600 % 24;
+    const minutes = seconds / 60 % 60;
+    if (days > 0) return std.fmt.bufPrint(buffer, "{d}d {d}h {d}m", .{ days, hours, minutes });
+    if (hours > 0) return std.fmt.bufPrint(buffer, "{d}h {d}m", .{ hours, minutes });
+    if (minutes > 0) return std.fmt.bufPrint(buffer, "{d}m {d}s", .{ minutes, seconds % 60 });
+    return std.fmt.bufPrint(buffer, "{d}s", .{seconds});
+}
+
+fn row(writer: *std.Io.Writer, colors: Palette, label: []const u8, value: []const u8, ratio: ?f64, percent: ?u32) !void {
     try writer.print("{s}│{s} {s}{s: <7}{s} ", .{ colors.teal, colors.reset, colors.cyan, label, colors.reset });
+    if (percent) |reading| {
+        try writer.print("{d: >3}% ", .{reading});
+    } else {
+        try writer.splatByteAll(' ', percent_width);
+    }
     if (ratio) |reading| {
         const filled: usize = @intFromFloat(@ceil(@min(reading, 1) * bar_width));
         if (filled > 0) {
@@ -126,7 +145,7 @@ fn row(writer: *std.Io.Writer, colors: Palette, label: []const u8, value: []cons
     }
     const value_columns = try std.unicode.utf8CountCodepoints(value);
     try writer.print("{s}  {s}", .{ colors.reset, value });
-    try writer.splatByteAll(' ', (width - bar_width - 16) -| value_columns);
+    try writer.splatByteAll(' ', (width - bar_width - percent_width - 16) -| value_columns);
     try writer.print("   {s}│{s}\n", .{ colors.teal, colors.reset });
 }
 
@@ -154,14 +173,17 @@ fn render(writer: *std.Io.Writer, compact: bool, colors: Palette) !void {
 
     var times_buffer: [96]u8 = undefined;
     const times = try std.fmt.bufPrint(&times_buffer, "{d:.2} / {d:.2} / {d:.2}", .{ load[0], load[1], load[2] });
+    var uptime_buffer: [48]u8 = undefined;
+    const up = try uptime(&uptime_buffer);
 
     if (compact) {
-        try writer.print("LOAD {s}  ·  PROCS {d}\n/ {d}%  ·  RAM {d}%  ·  SWAP ", .{ times, processes, disk_percent, ram_percent });
+        try writer.print("LOAD {s}\nDISK {d}%  ·  RAM {d}%  ·  SWAP ", .{ times, disk_percent, ram_percent });
         if (memory.swap.total == 0) {
             try writer.writeAll("off\n");
         } else {
             try writer.print("{d}%\n", .{swap_percent});
         }
+        try writer.print("PROCS {d}  ·  UPTIME {s}\n", .{ processes, up });
         return;
     }
 
@@ -171,15 +193,16 @@ fn render(writer: *std.Io.Writer, compact: bool, colors: Palette) !void {
     try writer.print("┐{s}\n", .{colors.reset});
 
     var value: [128]u8 = undefined;
-    try row(writer, colors, "LOAD", try std.fmt.bufPrint(&value, "{s}   •   {d} CPUs", .{ times, cpus }), load[0] / asFloat(cpus));
-    try row(writer, colors, "ROOT /", try disk.format(&value, disk_percent), disk_ratio);
-    try row(writer, colors, "RAM", try memory.ram.format(&value, ram_percent), memory.ram.ratio());
+    try row(writer, colors, "LOAD", try std.fmt.bufPrint(&value, "{s}   •   {d} CPUs", .{ times, cpus }), load[0] / asFloat(cpus), null);
+    try row(writer, colors, "DISK", try disk.format(&value), disk_ratio, disk_percent);
+    try row(writer, colors, "RAM", try memory.ram.format(&value), memory.ram.ratio(), ram_percent);
     if (memory.swap.total == 0) {
-        try row(writer, colors, "SWAP", "off", null);
+        try row(writer, colors, "SWAP", "off", null, null);
     } else {
-        try row(writer, colors, "SWAP", try memory.swap.format(&value, swap_percent), memory.swap.ratio());
+        try row(writer, colors, "SWAP", try memory.swap.format(&value), memory.swap.ratio(), swap_percent);
     }
-    try row(writer, colors, "PROCS", try std.fmt.bufPrint(&value, "{d}", .{processes}), null);
+    try row(writer, colors, "PROCS", try std.fmt.bufPrint(&value, "{d}", .{processes}), null, null);
+    try row(writer, colors, "UPTIME", up, null, null);
     try writer.print("{s}└", .{colors.teal});
     try writer.splatBytesAll("─", width - 2);
     try writer.print("┘{s}\n", .{colors.reset});
