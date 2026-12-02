@@ -1,15 +1,22 @@
 const std = @import("std");
+const builtin = @import("builtin");
 
 pub fn build(b: *std.Build) void {
     const target = b.standardTargetOptions(.{
-        .default_target = .{ .os_tag = .linux, .abi = .musl },
+        .default_target = if (builtin.os.tag == .macos) .{} else .{ .os_tag = .linux, .abi = .musl },
     });
     const optimize = b.standardOptimizeOption(.{});
+    const macos = target.result.os.tag == .macos;
     const libc = b.addTranslateC(.{
         .root_source_file = b.path("src/libc.h"),
         .target = target,
         .optimize = optimize,
     });
+    if (macos) {
+        const sdk = b.option([]const u8, "macos-sdk", "Path to the macOS SDK") orelse
+            @panic("pass -Dmacos-sdk=\"$(xcrun --show-sdk-path)\" when building for macOS");
+        libc.addSystemIncludePath(.{ .cwd_relative = b.pathJoin(&.{ sdk, "usr", "include" }) });
+    }
 
     const exe = b.addExecutable(.{
         .name = "sys-status",
@@ -19,7 +26,7 @@ pub fn build(b: *std.Build) void {
             .optimize = optimize,
             .imports = &.{.{ .name = "libc", .module = libc.createModule() }},
         }),
-        .linkage = .static,
+        .linkage = if (macos) .dynamic else .static,
     });
     b.installArtifact(exe);
 }

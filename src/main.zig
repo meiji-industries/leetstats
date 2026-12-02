@@ -1,8 +1,17 @@
 const std = @import("std");
+const builtin = @import("builtin");
 const c = @import("libc");
 const linux = std.os.linux;
+const macos = builtin.os.tag == .macos;
 
-const version = "1.2.1";
+// On Intel macOS the SDK redirects statfs to the 64-bit inode ABI. Zig's
+// C translator omits that symbol alias, but does import the modern struct.
+const statfs = if (macos and builtin.cpu.arch == .x86_64)
+    @extern(*const fn ([*:0]const u8, *c.struct_statfs) callconv(.c) c_int, .{ .name = "statfs$INODE64" })
+else
+    c.statfs;
+
+const version = "1.3.0";
 const width = 70;
 const bar_width = 12;
 const percent_width = 5;
@@ -10,7 +19,7 @@ const percent_width = 5;
 const help =
     \\Usage: sys-status [--compact] [--no-color]
     \\
-    \\Print Linux load, disk usage, RAM, swap, and uptime.
+    \\Print load, disk usage, RAM, swap, and uptime on Linux and macOS.
     \\  --compact   Print a three-line summary.
     \\  --no-color  Print without ANSI colors.
     \\  --version   Print the version.
@@ -70,6 +79,8 @@ fn sizeText(buffer: []u8, size: u64) ![]const u8 {
 }
 
 fn memoryUsage() !Memory {
+    if (macos) return macosMemoryUsage();
+
     const file = c.fopen("/proc/meminfo", "r") orelse return error.OpenMeminfo;
     defer _ = c.fclose(file);
     var buffer: [4096]u8 = undefined;
@@ -96,10 +107,56 @@ fn memoryUsage() !Memory {
     };
 }
 
-fn uptime(buffer: []u8) ![]const u8 {
+fn readSysctl(comptime T: type, name: [*:0]const u8) !T {
+    var value: T = undefined;
+    var size: usize = @sizeOf(T);
+    if (c.sysctlbyname(name, &value, &size, null, 0) != 0 or size != @sizeOf(T)) return error.ReadSysctl;
+    return value;
+}
+
+fn macosMemoryUsage() !Memory {
+    const total = try readSysctl(u64, "hw.memsize");
+    const swap = try readSysctl(c.struct_xsw_usage, "vm.swapusage");
+    var stats: c.vm_statistics64_data_t = undefined;
+    var count: c.mach_msg_type_number_t = @sizeOf(c.vm_statistics64_data_t) / @sizeOf(c.integer_t);
+    const host = c.mach_host_self();
+    if (c.host_statistics64(host, c.HOST_VM_INFO64, @ptrCast(&stats), &count) != c.KERN_SUCCESS) return error.ReadMemory;
+    const page_size = c.getpagesize();
+    if (page_size <= 0) return error.ReadPageSize;
+    // Anonymous pages minus purgeable pages, plus wired and compressed memory.
+    const pages = (@as(u64, stats.internal_page_count) -| stats.purgeable_count) + stats.wire_count + stats.compressor_page_count;
+    return .{
+        .ram = .{ .used = @min(total, pages * @as(u64, @intCast(page_size))), .total = total },
+        .swap = .{ .used = swap.xsu_used, .total = swap.xsu_total },
+    };
+}
+
+fn macosRootUsed() ?u64 {
+    // APFS can share free blocks across volumes. Read the root volume's usage.
+    var attributes = std.mem.zeroes(c.struct_attrlist);
+    attributes.bitmapcount = c.ATTR_BIT_MAP_COUNT;
+    attributes.volattr = c.ATTR_VOL_INFO | c.ATTR_VOL_SPACEUSED;
+    var result: [12]u8 align(4) = undefined;
+    if (c.getattrlist("/", &attributes, &result, result.len, 0) != 0) return null;
+    const endian = builtin.cpu.arch.endian();
+    if (std.mem.readInt(u32, result[0..4], endian) < result.len) return null;
+    return std.mem.readInt(u64, result[4..12], endian);
+}
+
+fn uptimeSeconds() !u64 {
+    if (macos) {
+        var timebase: c.mach_timebase_info_data_t = undefined;
+        if (c.mach_timebase_info(&timebase) != c.KERN_SUCCESS) return error.ReadUptime;
+        const nanoseconds = @as(u128, c.mach_continuous_time()) * timebase.numer / timebase.denom;
+        return @intCast(nanoseconds / std.time.ns_per_s);
+    }
     var boot_clock: linux.timespec = undefined;
     if (linux.clock_gettime(.BOOTTIME, &boot_clock) != 0) return error.ReadUptime;
-    const seconds: u64 = @intCast(boot_clock.sec);
+    return @intCast(boot_clock.sec);
+}
+
+fn uptime(buffer: []u8) ![]const u8 {
+    const seconds = try uptimeSeconds();
     const days = seconds / 86_400;
     const hours = seconds / 3_600 % 24;
     const minutes = seconds / 60 % 60;
@@ -140,10 +197,11 @@ fn render(writer: *std.Io.Writer, compact: bool, colors: Palette) !void {
     const cpus = @max(c.sysconf(c._SC_NPROCESSORS_ONLN), 1);
 
     var fs: c.struct_statfs = undefined;
-    if (c.statfs("/", &fs) != 0) return error.ReadRoot;
-    const block_size = if (fs.f_frsize > 0) fs.f_frsize else fs.f_bsize;
+    if (statfs("/", &fs) != 0) return error.ReadRoot;
+    const block_size = if (macos) @max(fs.f_bsize, 512) else if (fs.f_frsize > 0) fs.f_frsize else fs.f_bsize;
+    const used_from_blocks = (fs.f_blocks -| fs.f_bfree) *| block_size;
     const disk: Usage = .{
-        .used = (fs.f_blocks -| fs.f_bfree) *| block_size,
+        .used = if (macos and used_from_blocks > 0) macosRootUsed() orelse used_from_blocks else used_from_blocks,
         .total = fs.f_blocks *| block_size,
     };
     // As in df, the percentage excludes space reserved from unprivileged users.
@@ -190,8 +248,17 @@ fn render(writer: *std.Io.Writer, compact: bool, colors: Palette) !void {
     try writer.print("┘{s}\n", .{colors.reset});
 }
 
-fn output(stream: *c.FILE, text: []const u8) bool {
-    return c.fwrite(text.ptr, 1, text.len, stream) == text.len and c.fflush(stream) == 0;
+fn output(fd: c_int, text: []const u8) bool {
+    var remaining = text;
+    while (remaining.len != 0) {
+        const written = c.write(fd, remaining.ptr, remaining.len);
+        if (written <= 0) {
+            if (std.posix.errno(written) == .INTR) continue;
+            return false;
+        }
+        remaining = remaining[@intCast(written)..];
+    }
+    return true;
 }
 
 pub fn main(init: std.process.Init.Minimal) u8 {
@@ -205,11 +272,11 @@ pub fn main(init: std.process.Init.Minimal) u8 {
         } else if (std.mem.eql(u8, arg, "--no-color")) {
             no_color = true;
         } else if (std.mem.eql(u8, arg, "--help") or std.mem.eql(u8, arg, "-h")) {
-            return if (output(c.stdout.?, help)) 0 else 1;
+            return if (output(c.STDOUT_FILENO, help)) 0 else 1;
         } else if (std.mem.eql(u8, arg, "--version")) {
-            return if (output(c.stdout.?, "sys-status " ++ version ++ "\n")) 0 else 1;
+            return if (output(c.STDOUT_FILENO, "sys-status " ++ version ++ "\n")) 0 else 1;
         } else {
-            _ = output(c.stderr.?, "sys-status: unknown option (see --help)\n");
+            _ = output(c.STDERR_FILENO, "sys-status: unknown option (see --help)\n");
             return 2;
         }
     }
@@ -230,8 +297,8 @@ pub fn main(init: std.process.Init.Minimal) u8 {
     render(&writer, compact, colors) catch |err| {
         var message: [128]u8 = undefined;
         const text = std.fmt.bufPrint(&message, "sys-status: {s}\n", .{@errorName(err)}) catch unreachable;
-        _ = output(c.stderr.?, text);
+        _ = output(c.STDERR_FILENO, text);
         return 1;
     };
-    return if (output(c.stdout.?, writer.buffered())) 0 else 1;
+    return if (output(c.STDOUT_FILENO, writer.buffered())) 0 else 1;
 }

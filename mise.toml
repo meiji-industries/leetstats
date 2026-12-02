@@ -1,0 +1,18 @@
+[tools]
+zig = "0.17.1"
+
+[tasks.build]
+description = "Build the native binary"
+run = '''
+if [ "$(uname -s)" = Darwin ]; then
+    sdk=$(xcrun --show-sdk-path) || exit 1
+    zig build -Doptimize=ReleaseSmall -Dmacos-sdk="$sdk" --sysroot "$sdk"
+else
+    zig build -Doptimize=ReleaseSmall
+fi
+'''
+
+[tasks.check]
+description = "Check formatting and build the binary"
+depends = ["build"]
+run = "zig fmt --check build.zig src"
