@@ -57,7 +57,8 @@ install -m 0755 "$asset" "$HOME/.local/bin/leetstats" &&
 Put this in `~/.zprofile` (zsh) or in the active Bash login file (`~/.bash_profile`, `~/.bash_login`, or `~/.profile`).
 
 ```sh
-if [ -t 1 ] && command -v leetstats >/dev/null 2>&1; then
+if [ -t 1 ] && [ -z "${_leetstats_login_shown:-}" ] && command -v leetstats >/dev/null 2>&1; then
+    _leetstats_login_shown=1
     leetstats
 fi
 ```
