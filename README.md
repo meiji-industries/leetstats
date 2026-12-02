@@ -1,4 +1,15 @@
-# leetstats
+<h1 align="center">
+ <img src="docs/images/leetstats-wordmark.png" width="680" alt="leetstats" />
+</h1>
+
+<p align="center">
+ <a href="https://github.com/meiji-industries/leetstats/releases/latest"><img src="https://img.shields.io/github/v/release/meiji-industries/leetstats" alt="Latest release" /></a>
+ <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="MIT License" /></a>
+ <a href="#build"><img src="https://img.shields.io/badge/core-Zig-f7a41d" alt="Zig core" /></a>
+ <img src="https://img.shields.io/badge/platform-macOS%20%7C%20Linux-lightgrey" alt="macOS and Linux" />
+ <a href="#homebrew"><img src="https://img.shields.io/badge/install-Homebrew-fbb040" alt="Install with Homebrew" /></a>
+ <a href="#debian-and-ubuntu"><img src="https://img.shields.io/badge/install-APT-a81d33" alt="Install with APT on Debian and Ubuntu" /></a>
+</p>
 
 A BBS-style status panel with a built-in ANSI hostname banner for Linux and macOS terminal logins. It shows 1-, 5-, and 15-minute load averages, space used on `/`, RAM, swap, and uptime. It reads the host directly and runs once per invocation.
 
