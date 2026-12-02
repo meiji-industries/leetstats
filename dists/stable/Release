@@ -2,18 +2,18 @@ Origin: Meiji Industries
 Label: Leetstats
 Suite: stable
 Codename: stable
-Date: Wed, 02 Dec 2026 00:45:04 GMT
+Date: Wed, 02 Dec 2026 00:53:29 GMT
 Architectures: amd64 arm64
 Components: main
 Acquire-By-Hash: yes
 Description: Leetstats releases for Debian and Ubuntu
 SHA256:
- b90601c4887ad8548859f40d03b0483af9ffcd8fd4a38b291c075b9f260b2565              570 main/binary-amd64/Packages
- 955b9a56d2099dd2a3472a4239922517bfac084ade1ec60634b2b5655b63d8b5              416 main/binary-amd64/Packages.gz
- f95775c294c12b40a66119d67e199e5b7117ea7173f332f21718c737d9c4f205              570 main/binary-arm64/Packages
- 4a1c2f6908e35ba2ec2e37a03f81adc797fea6ea1131928555e38ce8be91c981              417 main/binary-arm64/Packages.gz
+ 5ffe4df2d1d1e04ad4cdbdfb06de64860051ed7b32e68a5d00000de275dba001              570 main/binary-amd64/Packages
+ f7cd15bb506ffffc17f28a1a946583cd68a9a0f1778919d32a69bdddaac77311              418 main/binary-amd64/Packages.gz
+ 37e6cce6db64112bea2b4fa71e6c06e3f16e5bbb194e665a7f13c5ead33449d8              570 main/binary-arm64/Packages
+ 18690c2241acacbdd2ad0c1736bf8e166c2b28b2a8e285942d0da588b1c0379a              414 main/binary-arm64/Packages.gz
 SHA512:
- 6867629b9fc33a0e31edbd1bdbcb9c9e4ff2ed689ba8651b10bc67902b3931b14af4b4946b75dc8e3f750723231fbe4428e78542633a72210bd00fc6d2abc772              570 main/binary-amd64/Packages
- ae9843b360011b4d9c766f1b85e5a9f15a7069d99208366bf1aa53cbc08fa608cff8f530ed44dab1d7447bc713b25de92f9c914eafc86148af8494cbd76d8da8              416 main/binary-amd64/Packages.gz
- 07088791afbd905c5086c1f3910ae09a1a7c70fd677392eb9276ab01a73e4d9a92c091ed3ff946d601ef820ae886b3cbd3f3347531f7609414605ecc7bd038cf              570 main/binary-arm64/Packages
- 8c21b75962dcccf377083c11611ed7d7b2e4243067fd321d89ec128167595718ab8ec429def24dbd53e8469c6ac158dcee2dd2f9e6aa1c0953589db43bc6111a              417 main/binary-arm64/Packages.gz
+ 226c3c7b547f49cd8c21dcdc3d6ee354bbe8ec65444bcbb90bb4363986bbed60f3cca1db3912d7db325ea89929553416b19f7664d3918c19e09a69f4d08f191c              570 main/binary-amd64/Packages
+ 5de8e5420ae709209c983ae613e751ca09482eb81c5534ead0fa2e199d5dde5139020c6b41ab1b1f1343c555c7ca3ab87067697192e50c4f233eaa14248c1f65              418 main/binary-amd64/Packages.gz
+ d0deeef58e2a9be1e9951bd4bd2908af95b708d85489e0b5ba7275d5b4a5ccc584c4512dcfc98774b02aa127020a8ee72ab7ca84ff87483337cfa7b517888863              570 main/binary-arm64/Packages
+ cabb1311e010544647f79160baf6a5e8aa1775db9f7e5f2c7beb1a0997a456402db99a5c7900316dbcdcdfdc8e23924f2703307841a0cc113fbcece496931a99              414 main/binary-arm64/Packages.gz

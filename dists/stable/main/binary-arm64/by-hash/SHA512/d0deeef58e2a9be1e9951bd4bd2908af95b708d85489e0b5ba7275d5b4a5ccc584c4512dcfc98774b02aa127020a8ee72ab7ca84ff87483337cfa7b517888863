@@ -1,0 +1,15 @@
+Package: leetstats
+Version: 1.4.1
+Architecture: arm64
+Maintainer: Meiji Industries <566793+adammeghji@users.noreply.github.com>
+Filename: pool/main/l/leetstats/leetstats_1.4.1_arm64.deb
+Size: 51964
+MD5sum: f1fed87e4d413bdbd2157ad24d05a694
+SHA1: ba13f4a4544a6d9fb605700b1fe4be0df9e50aa8
+SHA256: 18e426754c5a44134ebfd6b5cec8ff60f76e820b8c040dd0f8c5cbfd4df3f974
+Section: utils
+Priority: optional
+Homepage: https://github.com/meiji-industries/leetstats
+Description: BBS-style system stats for terminal logins
+ A compact status panel with load, disk, RAM, swap, and uptime.
+

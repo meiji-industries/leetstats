@@ -1,12 +1,12 @@
 Package: leetstats
-Version: 1.4.0
+Version: 1.4.1
 Architecture: amd64
 Maintainer: Meiji Industries <566793+adammeghji@users.noreply.github.com>
-Filename: pool/main/l/leetstats/leetstats_1.4.0_amd64.deb
-Size: 49614
-MD5sum: d631fb2e3b0a5f333c012c870f29cc3a
-SHA1: 18a1f6814107fe0b87af902079a89f60207e4fb9
-SHA256: 5a48a26182873724bc07897b31fa04bf08d5719c6a045b47eda0e742be047b39
+Filename: pool/main/l/leetstats/leetstats_1.4.1_amd64.deb
+Size: 50018
+MD5sum: cc1854c898ccfb1f7248aee482896e6d
+SHA1: a59cef70562ad05e4d2c624c61fa56933b7ee5a6
+SHA256: a83523582b61090312f051b9f847891175edb22e45e88311b5db9870454b6e1a
 Section: utils
 Priority: optional
 Homepage: https://github.com/meiji-industries/leetstats
