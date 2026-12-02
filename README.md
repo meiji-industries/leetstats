@@ -1,15 +1,13 @@
 # sys-status
 
-A BBS-style Linux status panel for terminal logins. It shows 1-, 5-, and 15-minute load averages, space used on `/`, RAM, swap, the number of visible processes, and uptime. It reads the host directly and runs once per invocation.
+A BBS-style Linux status panel for terminal logins. It shows 1-, 5-, and 15-minute load averages, space used on `/`, RAM, swap, and uptime. It reads the host directly and runs once per invocation.
 
 ```text
-┌─[ SYS STATUS ]─────────────────────────────────────────────────────┐
+┌─[ SYS STATUS · UPTIME 4d 6h 12m ]──────────────────────────────────┐
 │ LOAD         ▓░░░░░░░░░░░  0.12 / 0.08 / 0.06   •   8 CPUs         │
 │ DISK      3% ▓░░░░░░░░░░░  13.4 GiB / 512.0 GiB                    │
 │ RAM       2% ▓░░░░░░░░░░░  768.0 MiB / 32.0 GiB                    │
 │ SWAP      0% ░░░░░░░░░░░░  0 KiB / 8.0 GiB                         │
-│ PROCS        ············  195                                     │
-│ UPTIME       ············  4d 6h 12m                               │
 └────────────────────────────────────────────────────────────────────┘
 ```
 
