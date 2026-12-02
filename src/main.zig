@@ -1,5 +1,6 @@
 const std = @import("std");
 const builtin = @import("builtin");
+const banner = @import("banner.zig");
 const c = @import("libc");
 const linux = std.os.linux;
 const macos = builtin.os.tag == .macos;
@@ -11,19 +12,21 @@ const statfs = if (macos and builtin.cpu.arch == .x86_64)
 else
     c.statfs;
 
-const version = "1.3.0";
+const version = "1.4.0";
 const width = 70;
 const bar_width = 12;
 const percent_width = 5;
 
 const help =
-    \\Usage: sys-status [--compact] [--no-color]
+    \\Usage: leetstats [--hostname NAME] [--no-banner] [--compact] [--no-color]
     \\
     \\Print load, disk usage, RAM, swap, and uptime on Linux and macOS.
-    \\  --compact   Print a three-line summary.
-    \\  --no-color  Print without ANSI colors.
-    \\  --version   Print the version.
-    \\  --help      Show this help.
+    \\  --hostname NAME  Use NAME in the hostname banner.
+    \\  --no-banner      Print only system stats.
+    \\  --compact        Use plain hostname text and three stats lines.
+    \\  --no-color       Print without ANSI colors.
+    \\  --version        Print the version.
+    \\  --help           Show this help.
     \\
 ;
 
@@ -261,22 +264,49 @@ fn output(fd: c_int, text: []const u8) bool {
     return true;
 }
 
+fn terminalWidth() usize {
+    var dimensions: c.struct_winsize = undefined;
+    if (c.ioctl(c.STDOUT_FILENO, c.TIOCGWINSZ, &dimensions) == 0 and dimensions.ws_col > 0) {
+        return dimensions.ws_col;
+    }
+    return width;
+}
+
+fn shortHostname(buffer: *[256]u8) []const u8 {
+    if (c.gethostname(buffer, buffer.len) != 0) return "";
+    return std.mem.sliceTo(std.mem.sliceTo(buffer, 0), '.');
+}
+
 pub fn main(init: std.process.Init.Minimal) u8 {
     var args = init.args.iterate();
     _ = args.next();
     var compact = false;
     var no_color = false;
+    var no_banner = false;
+    var hostname: ?[]const u8 = null;
     while (args.next()) |arg| {
         if (std.mem.eql(u8, arg, "--compact")) {
             compact = true;
         } else if (std.mem.eql(u8, arg, "--no-color")) {
             no_color = true;
+        } else if (std.mem.eql(u8, arg, "--no-banner")) {
+            no_banner = true;
+        } else if (std.mem.eql(u8, arg, "--hostname")) {
+            hostname = args.next() orelse "";
+        } else if (std.mem.startsWith(u8, arg, "--hostname=")) {
+            hostname = arg["--hostname=".len..];
         } else if (std.mem.eql(u8, arg, "--help") or std.mem.eql(u8, arg, "-h")) {
             return if (output(c.STDOUT_FILENO, help)) 0 else 1;
         } else if (std.mem.eql(u8, arg, "--version")) {
-            return if (output(c.STDOUT_FILENO, "sys-status " ++ version ++ "\n")) 0 else 1;
+            return if (output(c.STDOUT_FILENO, "leetstats " ++ version ++ "\n")) 0 else 1;
         } else {
-            _ = output(c.STDERR_FILENO, "sys-status: unknown option (see --help)\n");
+            _ = output(c.STDERR_FILENO, "leetstats: unknown option (see --help)\n");
+            return 2;
+        }
+    }
+    if (hostname) |name| {
+        if (name.len == 0 or name.len > 253 or std.mem.startsWith(u8, name, "--")) {
+            _ = output(c.STDERR_FILENO, "leetstats: --hostname needs a name of 1 to 253 bytes\n");
             return 2;
         }
     }
@@ -284,19 +314,24 @@ pub fn main(init: std.process.Init.Minimal) u8 {
     const tty = c.isatty(c.STDOUT_FILENO) != 0;
     const term = c.getenv("TERM");
     const dumb = term != null and std.mem.eql(u8, std.mem.span(term), "dumb");
-    if (tty) {
-        var dimensions: c.struct_winsize = undefined;
-        if (c.ioctl(c.STDOUT_FILENO, c.TIOCGWINSZ, &dimensions) == 0 and dimensions.ws_col > 0 and dimensions.ws_col < width) {
-            compact = true;
-        }
-    }
-    const colors: Palette = if (tty and !dumb and !no_color and c.getenv("NO_COLOR") == null) .color else .{};
+    const columns = if (tty) terminalWidth() else width;
+    compact = compact or columns < width;
+    const color = tty and !dumb and !no_color and c.getenv("NO_COLOR") == null;
+    const colors: Palette = if (color) .color else .{};
 
-    var buffer: [4096]u8 = undefined;
+    var buffer: [16 * 1024]u8 = undefined;
     var writer = std.Io.Writer.fixed(&buffer);
+    if (!no_banner and (tty or hostname != null)) {
+        var local_name: [256]u8 = @splat(0);
+        banner.draw(&writer, hostname orelse shortHostname(&local_name), .{
+            .columns = @min(columns, width),
+            .graphics = !compact and (!tty or !dumb),
+            .color = color,
+        }) catch return 1;
+    }
     render(&writer, compact, colors) catch |err| {
         var message: [128]u8 = undefined;
-        const text = std.fmt.bufPrint(&message, "sys-status: {s}\n", .{@errorName(err)}) catch unreachable;
+        const text = std.fmt.bufPrint(&message, "leetstats: {s}\n", .{@errorName(err)}) catch unreachable;
         _ = output(c.STDERR_FILENO, text);
         return 1;
     };

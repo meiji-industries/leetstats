@@ -1,6 +1,6 @@
-# sys-status
+# leetstats
 
-A BBS-style status panel for Linux and macOS terminal logins. It shows 1-, 5-, and 15-minute load averages, space used on `/`, RAM, swap, and uptime. It reads the host directly and runs once per invocation.
+A BBS-style status panel with a built-in ANSI hostname banner for Linux and macOS terminal logins. It shows 1-, 5-, and 15-minute load averages, space used on `/`, RAM, swap, and uptime. It reads the host directly and runs once per invocation.
 
 ```text
 ┌─[ 4d 6h 12m ]──────────────────────────────────────────────────────┐
@@ -13,33 +13,64 @@ A BBS-style status panel for Linux and macOS terminal logins. It shows 1-, 5-, a
 
 ## Install
 
-Download `SHA256SUMS` and the binary for your OS and architecture from the [release page](https://github.com/meiji-industries/sys-status/releases/latest). Linux builds are static. macOS builds use the system libraries.
-
-For Linux x86-64, run the following in the download directory. On Linux ARM64, set `asset=sys-status-linux-aarch64`. On an Intel Mac, use `asset=sys-status-macos-x86_64`. On Apple silicon, use `asset=sys-status-macos-aarch64`. Use `shasum -a 256 -c -` in place of `sha256sum -c -` on macOS.
+### Homebrew
 
 ```sh
-asset=sys-status-linux-x86_64
+brew install meiji-industries/tap/leetstats
+```
+
+### Debian and Ubuntu
+
+Add the Meiji Industries APT repository on amd64 or arm64. The archive key fingerprint is `9082 40D6 EBE2 E520 D48A 2437 2F7A 55DF 8C50 7613`.
+
+```sh
+curl -fsSLO https://meiji-industries.github.io/leetstats/leetstats-archive-keyring.gpg &&
+sudo install -D -m 0644 leetstats-archive-keyring.gpg /etc/apt/keyrings/leetstats.gpg
+sudo tee /etc/apt/sources.list.d/leetstats.sources >/dev/null <<'EOF'
+Types: deb
+URIs: https://meiji-industries.github.io/leetstats/
+Suites: stable
+Components: main
+Signed-By: /etc/apt/keyrings/leetstats.gpg
+EOF
+sudo apt update && sudo apt install leetstats
+```
+
+You can also download a `.deb` from the release and install it with `sudo apt install ./leetstats_<version>_<architecture>.deb`.
+
+### Direct download
+
+Download `SHA256SUMS` and the binary for your OS and architecture from the [release page](https://github.com/meiji-industries/leetstats/releases/latest). Linux builds are static. macOS builds use the system libraries.
+
+For Linux x86-64, run the following in the download directory. On Linux ARM64, set `asset=leetstats-linux-aarch64`. On an Intel Mac, use `asset=leetstats-macos-x86_64`. On Apple silicon, use `asset=leetstats-macos-aarch64`. Use `shasum -a 256 -c -` in place of `sha256sum -c -` on macOS.
+
+```sh
+asset=leetstats-linux-x86_64
 grep "  $asset\$" SHA256SUMS | sha256sum -c - &&
 mkdir -p "$HOME/.local/bin" &&
-install -m 0755 "$asset" "$HOME/.local/bin/sys-status" &&
-"$HOME/.local/bin/sys-status" --version
+install -m 0755 "$asset" "$HOME/.local/bin/leetstats" &&
+"$HOME/.local/bin/leetstats" --version
 ```
 
 ## Run at login
 
-Put this after any hostname banner in `~/.zlogin` (zsh) or in the active Bash login file (`~/.bash_profile`, `~/.bash_login`, or `~/.profile`).
+Put this in `~/.zlogin` (zsh) or in the active Bash login file (`~/.bash_profile`, `~/.bash_login`, or `~/.profile`).
 
 ```sh
-if [ -t 1 ] && [ -x "$HOME/.local/bin/sys-status" ]; then
-    "$HOME/.local/bin/sys-status"
+if [ -t 1 ] && command -v leetstats >/dev/null 2>&1; then
+    leetstats
 fi
 ```
 
-The panel uses 70 columns and switches to a three-line summary on narrower terminals. Use `--compact` to request the summary. Use `--no-color` or set `NO_COLOR` to turn off ANSI colors. Redirected output is colorless. The load meter uses the one-minute load divided by the online CPU count, and the filesystem percentage follows `df`. Linux RAM usage excludes available memory. On macOS it combines anonymous memory, minus purgeable pages, with wired and compressed memory.
+For a direct download, use `"$HOME/.local/bin/leetstats"` if that directory is outside your `PATH`.
+
+The banner uses the machine's short hostname. Use `leetstats --hostname SUPLEX` to supply a display name or `--no-banner` to show only the stats. Narrow terminals use plain hostname text and a three-line summary. `--compact` selects that layout explicitly. Use `--no-color` or set `NO_COLOR` to turn off ANSI colors. Redirected output is colorless and includes the banner only when you supply `--hostname`.
+
+The load meter uses the one-minute load divided by the online CPU count, and the filesystem percentage follows `df`. Linux RAM usage excludes available memory. On macOS it combines anonymous memory, minus purgeable pages, with wired and compressed memory.
 
 ## Build
 
-Run `mise run build` to compile for the current machine with Zig 0.17.1. Run `mise run check` to build and check formatting. The output is `zig-out/bin/sys-status`. macOS builds require an SDK from Xcode or the Command Line Tools.
+Run `mise run build` to compile for the current machine with Zig 0.17.1. Run `mise run check` to build and check formatting. The output is `zig-out/bin/leetstats`. macOS builds require an SDK from Xcode or the Command Line Tools.
 
 To select the architecture explicitly, build with Zig directly.
 
