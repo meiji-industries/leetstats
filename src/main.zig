@@ -2,7 +2,7 @@ const std = @import("std");
 const c = @import("libc");
 const linux = std.os.linux;
 
-const version = "1.2.0";
+const version = "1.2.1";
 const width = 70;
 const bar_width = 12;
 const percent_width = 5;
@@ -159,7 +159,7 @@ fn render(writer: *std.Io.Writer, compact: bool, colors: Palette) !void {
     var uptime_buffer: [48]u8 = undefined;
     const up = try uptime(&uptime_buffer);
     var header_buffer: [80]u8 = undefined;
-    const title = try std.fmt.bufPrint(&header_buffer, "[ SYS STATUS · UPTIME {s} ]", .{up});
+    const title = try std.fmt.bufPrint(&header_buffer, "[ {s} ]", .{up});
 
     if (compact) {
         try writer.print("{s}\n", .{title});
@@ -173,8 +173,7 @@ fn render(writer: *std.Io.Writer, compact: bool, colors: Palette) !void {
     }
 
     try writer.print("{s}┌─{s}{s}{s}", .{ colors.teal, colors.yellow, title, colors.teal });
-    const title_columns = try std.unicode.utf8CountCodepoints(title);
-    try writer.splatBytesAll("─", (width - 3) -| title_columns);
+    try writer.splatBytesAll("─", (width - 3) -| title.len);
     try writer.print("┐{s}\n", .{colors.reset});
 
     var value: [128]u8 = undefined;
