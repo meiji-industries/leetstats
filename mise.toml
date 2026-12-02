@@ -13,6 +13,6 @@ fi
 '''
 
 [tasks.check]
-description = "Check formatting and build the binary"
+description = "Check formatting and the hostname renderer"
 depends = ["build"]
-run = "zig fmt --check build.zig src"
+run = ["zig fmt --check build.zig src", "zig test src/banner.zig"]

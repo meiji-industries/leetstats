@@ -24,6 +24,7 @@ trap 'rm -rf -- "$package"' EXIT
 chmod 0755 "$package"
 install -D -m 0755 "$binary" "$package/usr/bin/leetstats"
 install -D -m 0644 "$repo/LICENSE" "$package/usr/share/doc/leetstats/copyright"
+install -m 0644 "$repo/THIRD_PARTY_NOTICES" "$package/usr/share/doc/leetstats/THIRD_PARTY_NOTICES"
 mkdir -p "$package/DEBIAN"
 cat > "$package/DEBIAN/control" <<CONTROL
 Package: leetstats

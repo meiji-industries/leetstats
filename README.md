@@ -54,7 +54,7 @@ install -m 0755 "$asset" "$HOME/.local/bin/leetstats" &&
 
 ## Run at login
 
-Put this in `~/.zlogin` (zsh) or in the active Bash login file (`~/.bash_profile`, `~/.bash_login`, or `~/.profile`).
+Put this in `~/.zprofile` (zsh) or in the active Bash login file (`~/.bash_profile`, `~/.bash_login`, or `~/.profile`).
 
 ```sh
 if [ -t 1 ] && command -v leetstats >/dev/null 2>&1; then
@@ -64,7 +64,7 @@ fi
 
 For a direct download, use `"$HOME/.local/bin/leetstats"` if that directory is outside your `PATH`.
 
-The banner uses the machine's short hostname. Use `leetstats --hostname SUPLEX` to supply a display name or `--no-banner` to show only the stats. Narrow terminals use plain hostname text and a three-line summary. `--compact` selects that layout explicitly. Use `--no-color` or set `NO_COLOR` to turn off ANSI colors. Redirected output is colorless and includes the banner only when you supply `--hostname`.
+The built-in Body Count C banner uses the machine's short hostname. Use `leetstats --hostname SUPLEX` to supply a display name or `--no-banner` to show only the stats. Narrow terminals use plain hostname text and a three-line summary. `--compact` selects that layout explicitly. Use `--no-color` or set `NO_COLOR` to turn off ANSI colors. Redirected output is colorless and includes the banner only when you supply `--hostname`. [Font source and license](THIRD_PARTY_NOTICES)
 
 The load meter uses the one-minute load divided by the online CPU count, and the filesystem percentage follows `df`. Linux RAM usage excludes available memory. On macOS it combines anonymous memory, minus purgeable pages, with wired and compressed memory.
 

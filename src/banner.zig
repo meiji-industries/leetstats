@@ -6,127 +6,142 @@ pub const Options = struct {
     color: bool,
 };
 
-// Original 5×7 block letters. Two vertical pixels fit in one terminal cell.
-const Glyph = [7]u5;
-const rows = [_]usize{ 0, 0, 1, 2, 3, 3, 4, 5, 6 };
-const glyph_columns = 7;
+const row_count = 5;
+const max_glyph_width = 10;
+const first_character = '!';
+const last_character = '~';
+const offsets_start = 45;
+const glyph_data_start = 233;
+const spacing = 1;
+const font = @embedFile("body-count-c.tdf");
 
-fn glyph(letter: u8) Glyph {
-    return switch (letter) {
-        'A' => .{ 0b01110, 0b11011, 0b11011, 0b11111, 0b11011, 0b11011, 0b11011 },
-        'B' => .{ 0b11110, 0b11011, 0b11011, 0b11110, 0b11011, 0b11011, 0b11110 },
-        'C' => .{ 0b01111, 0b11000, 0b11000, 0b11000, 0b11000, 0b11000, 0b01111 },
-        'D' => .{ 0b11110, 0b11011, 0b11011, 0b11011, 0b11011, 0b11011, 0b11110 },
-        'E' => .{ 0b11111, 0b11000, 0b11000, 0b11110, 0b11000, 0b11000, 0b11111 },
-        'F' => .{ 0b11111, 0b11000, 0b11000, 0b11110, 0b11000, 0b11000, 0b11000 },
-        'G' => .{ 0b01111, 0b11000, 0b11000, 0b11011, 0b11011, 0b11011, 0b01111 },
-        'H' => .{ 0b11011, 0b11011, 0b11011, 0b11111, 0b11011, 0b11011, 0b11011 },
-        'I' => .{ 0b11111, 0b01110, 0b01110, 0b01110, 0b01110, 0b01110, 0b11111 },
-        'J' => .{ 0b00111, 0b00011, 0b00011, 0b00011, 0b11011, 0b11011, 0b01110 },
-        'K' => .{ 0b11011, 0b11011, 0b11110, 0b11100, 0b11110, 0b11011, 0b11011 },
-        'L' => .{ 0b11000, 0b11000, 0b11000, 0b11000, 0b11000, 0b11000, 0b11111 },
-        'M' => .{ 0b10001, 0b11011, 0b11111, 0b10101, 0b11011, 0b11011, 0b11011 },
-        'N' => .{ 0b11001, 0b11001, 0b11101, 0b11111, 0b11011, 0b11011, 0b11001 },
-        'O' => .{ 0b01110, 0b11011, 0b11011, 0b11011, 0b11011, 0b11011, 0b01110 },
-        'P' => .{ 0b11110, 0b11011, 0b11011, 0b11110, 0b11000, 0b11000, 0b11000 },
-        'Q' => .{ 0b01110, 0b11011, 0b11011, 0b11011, 0b11111, 0b01110, 0b00011 },
-        'R' => .{ 0b11110, 0b11011, 0b11011, 0b11110, 0b11100, 0b11010, 0b11011 },
-        'S' => .{ 0b01111, 0b11000, 0b11000, 0b01110, 0b00011, 0b00011, 0b11110 },
-        'T' => .{ 0b11111, 0b01110, 0b01110, 0b01110, 0b01110, 0b01110, 0b01110 },
-        'U' => .{ 0b11011, 0b11011, 0b11011, 0b11011, 0b11011, 0b11011, 0b01110 },
-        'V' => .{ 0b11011, 0b11011, 0b11011, 0b11011, 0b01010, 0b01110, 0b00100 },
-        'W' => .{ 0b11011, 0b11011, 0b11011, 0b10101, 0b11111, 0b11011, 0b10001 },
-        'X' => .{ 0b11011, 0b11011, 0b01110, 0b00100, 0b01110, 0b11011, 0b11011 },
-        'Y' => .{ 0b11011, 0b11011, 0b01010, 0b01110, 0b01110, 0b01110, 0b01110 },
-        'Z' => .{ 0b11111, 0b00011, 0b00110, 0b01100, 0b11000, 0b11000, 0b11111 },
-        '0' => .{ 0b01110, 0b11011, 0b11011, 0b11111, 0b11011, 0b11011, 0b01110 },
-        '1' => .{ 0b00110, 0b01110, 0b00110, 0b00110, 0b00110, 0b00110, 0b01111 },
-        '2' => .{ 0b01110, 0b11011, 0b00011, 0b00110, 0b01100, 0b11000, 0b11111 },
-        '3' => .{ 0b11110, 0b00011, 0b00011, 0b01110, 0b00011, 0b00011, 0b11110 },
-        '4' => .{ 0b11011, 0b11011, 0b11011, 0b11111, 0b00011, 0b00011, 0b00011 },
-        '5' => .{ 0b11111, 0b11000, 0b11000, 0b11110, 0b00011, 0b00011, 0b11110 },
-        '6' => .{ 0b01111, 0b11000, 0b11000, 0b11110, 0b11011, 0b11011, 0b01110 },
-        '7' => .{ 0b11111, 0b00011, 0b00011, 0b00110, 0b01100, 0b01100, 0b01100 },
-        '8' => .{ 0b01110, 0b11011, 0b11011, 0b01110, 0b11011, 0b11011, 0b01110 },
-        '9' => .{ 0b01110, 0b11011, 0b11011, 0b01111, 0b00011, 0b00011, 0b11110 },
-        '-' => .{ 0, 0, 0, 0b11111, 0, 0, 0 },
-        '_' => .{ 0, 0, 0, 0, 0, 0, 0b11111 },
-        '.' => .{ 0, 0, 0, 0, 0, 0, 0b00110 },
-        ' ' => @splat(0),
-        else => .{ 0b01110, 0b11011, 0b00011, 0b00110, 0b00110, 0, 0b00110 },
-    };
-}
-
-const Ink = enum {
-    clear,
-    cyan,
-    teal,
-    amber,
-
-    fn escapes(self: Ink, background: bool) []const u8 {
-        return switch (self) {
-            .clear => if (background) "\x1b[49m" else "\x1b[39m",
-            .cyan => if (background) "\x1b[48;2;85;255;255m" else "\x1b[38;2;85;255;255m",
-            .teal => if (background) "\x1b[48;2;0;170;170m" else "\x1b[38;2;0;170;170m",
-            .amber => if (background) "\x1b[48;2;255;255;85m" else "\x1b[38;2;255;255;85m",
-        };
-    }
+const Cell = struct {
+    character: u8 = ' ',
+    color: u8 = 0,
 };
 
-fn filled(shape: Glyph, x: usize, y: usize) bool {
-    return x < 5 and y < rows.len and shape[rows[y]] & (@as(u5, 1) << @intCast(4 - x)) != 0;
+const Glyph = struct {
+    columns: usize = 0,
+    rows: [row_count][max_glyph_width]Cell = @splat(@splat(.{})),
+};
+
+fn decodeGlyph(character: u8) Glyph {
+    const offset = offsets_start + 2 * @as(usize, character - first_character);
+    const glyph_offset = std.mem.readInt(u16, font[offset..][0..2], .little);
+    if (glyph_offset == 0xffff) return .{};
+    var pos = glyph_data_start + @as(usize, glyph_offset);
+    var result: Glyph = .{ .columns = font[pos] };
+    pos += 2;
+    var row: usize = 0;
+    var col: usize = 0;
+    while (font[pos] != 0) {
+        const code = font[pos];
+        pos += 1;
+        if (code == '\r') {
+            row += 1;
+            col = 0;
+        } else {
+            result.rows[row][col] = .{ .character = if (code < ' ') ' ' else code, .color = font[pos] };
+            pos += 1;
+            col += 1;
+        }
+    }
+    return result;
 }
 
-fn pixel(shape: Glyph, x: usize, y: usize, color: bool) Ink {
-    if (filled(shape, x, y)) return if (x < 2 or y < 2) .cyan else .teal;
-    if (color and x > 0 and y > 0 and filled(shape, x - 1, y - 1)) return .amber;
-    return .clear;
-}
+const glyphs = blk: {
+    @setEvalBranchQuota(100_000);
+    var result: [last_character - first_character + 1]Glyph = undefined;
+    for (&result, first_character..) |*glyph, character| glyph.* = decodeGlyph(@intCast(character));
+    break :blk result;
+};
 
-fn normalize(letter: u8) u8 {
-    return switch (std.ascii.toUpper(letter)) {
+fn normalize(character: u8) u8 {
+    return switch (std.ascii.toUpper(character)) {
         'A'...'Z', '0'...'9', '-', '_', '.', ' ', '?' => |upper| upper,
         else => '?',
     };
 }
 
+const space: Glyph = .{ .columns = 4 };
+
+fn glyphFor(character: u8) *const Glyph {
+    if (character == ' ') return &space;
+    const result = &glyphs[character - first_character];
+    return if (result.columns == 0) &glyphs['?' - first_character] else result;
+}
+
+const palette = [16][3]u8{
+    .{ 0, 0, 0 },     .{ 0, 0, 170 },    .{ 0, 170, 0 },    .{ 0, 170, 170 },
+    .{ 170, 0, 0 },   .{ 170, 0, 170 },  .{ 170, 85, 0 },   .{ 170, 170, 170 },
+    .{ 85, 85, 85 },  .{ 85, 85, 255 },  .{ 85, 255, 85 },  .{ 85, 255, 255 },
+    .{ 255, 85, 85 }, .{ 255, 85, 255 }, .{ 255, 255, 85 }, .{ 255, 255, 255 },
+};
+
+fn writeCell(writer: *std.Io.Writer, character: u8) !void {
+    switch (character) {
+        ' '...'~' => try writer.writeByte(character),
+        0xb0 => try writer.writeAll("░"),
+        0xb1 => try writer.writeAll("▒"),
+        0xb2 => try writer.writeAll("▓"),
+        0xdb => try writer.writeAll("█"),
+        0xdc => try writer.writeAll("▄"),
+        0xdd => try writer.writeAll("▌"),
+        0xde => try writer.writeAll("▐"),
+        0xdf => try writer.writeAll("▀"),
+        else => try writer.writeByte(' '),
+    }
+}
+
 pub fn draw(writer: *std.Io.Writer, hostname: []const u8, options: Options) !void {
     if (hostname.len == 0) return;
-    if (!options.graphics or hostname.len > options.columns / glyph_columns) {
+    var columns = (hostname.len - 1) * spacing;
+    for (hostname) |letter| columns += glyphFor(normalize(letter)).columns;
+    if (!options.graphics or columns > options.columns) {
         for (hostname) |letter| try writer.writeByte(normalize(letter));
         try writer.writeAll("\n\n");
         return;
     }
 
-    for (0..5) |row| {
-        var foreground: Ink = .clear;
-        var background: Ink = .clear;
+    for (0..row_count) |row| {
+        var cells: [70]Cell = @splat(.{});
+        var cursor: usize = 0;
         for (hostname, 0..) |letter, index| {
-            const shape = glyph(normalize(letter));
-            for (0..glyph_columns) |column| {
-                // Leave no trailing spacer on the last letter.
-                if (index == hostname.len - 1 and column == glyph_columns - 1) break;
-                const top = pixel(shape, column, row * 2, options.color);
-                const bottom = pixel(shape, column, row * 2 + 1, options.color);
-                const character: []const u8 = if (top == .clear and bottom == .clear)
-                    " "
-                else if (top == .clear)
-                    "▄"
-                else if (bottom == .clear or (options.color and top != bottom))
-                    "▀"
-                else
-                    "█";
-                const fg = if (top == .clear) bottom else top;
-                const bg: Ink = if (top != .clear and bottom != .clear and top != bottom) bottom else .clear;
-                if (options.color and fg != foreground) try writer.writeAll(fg.escapes(false));
-                if (options.color and bg != background) try writer.writeAll(bg.escapes(true));
-                foreground = fg;
-                background = bg;
-                try writer.writeAll(character);
+            if (index > 0) cursor += spacing;
+            const glyph = glyphFor(normalize(letter));
+            @memcpy(cells[cursor..][0..glyph.columns], glyph.rows[row][0..glyph.columns]);
+            cursor += glyph.columns;
+        }
+        while (cursor > 0 and cells[cursor - 1].character == ' ' and cells[cursor - 1].color == 0) cursor -= 1;
+
+        var previous_color: ?u8 = null;
+        for (cells[0..cursor]) |cell| {
+            if (options.color and previous_color != cell.color) {
+                const fg = palette[cell.color & 15];
+                const bg = palette[cell.color >> 4];
+                try writer.print("\x1b[38;2;{d};{d};{d}m\x1b[48;2;{d};{d};{d}m", .{
+                    fg[0], fg[1], fg[2], bg[0], bg[1], bg[2],
+                });
+                previous_color = cell.color;
             }
+            try writeCell(writer, cell.character);
         }
         if (options.color) try writer.writeAll("\x1b[0m");
         try writer.writeByte('\n');
     }
     try writer.writeByte('\n');
+}
+
+test "Body Count C preserves the original Go glyphs" {
+    var buffer: [1024]u8 = undefined;
+    var writer = std.Io.Writer.fixed(&buffer);
+    try draw(&writer, "Go", .{ .columns = 70, .graphics = true, .color = false });
+    try std.testing.expectEqualStrings(
+        "▀▀▀▀▀█░▒ ▄██▀▀██▄\n" ++
+            "▓▒░▐▌▀▀▀ ▀▀▀▐▌███\n" ++
+            "▒░█ ▄▄▄▄ ▓▒░▐▌██░\n" ++
+            "░██  ▒░  ▒░█▐▌█░▒\n" ++
+            "▀██▄▄███ ▀██▄▄░▒▀\n\n",
+        writer.buffered(),
+    );
 }

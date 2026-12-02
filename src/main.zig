@@ -12,7 +12,7 @@ const statfs = if (macos and builtin.cpu.arch == .x86_64)
 else
     c.statfs;
 
-const version = "1.4.0";
+const version = "1.4.1";
 const width = 70;
 const bar_width = 12;
 const percent_width = 5;
