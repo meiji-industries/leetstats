@@ -1,0 +1,30 @@
+-----BEGIN PGP SIGNED MESSAGE-----
+Hash: SHA256
+
+Origin: Meiji Industries
+Label: Leetstats
+Suite: stable
+Codename: stable
+Date: Wed, 02 Dec 2026 00:45:04 GMT
+Architectures: amd64 arm64
+Components: main
+Acquire-By-Hash: yes
+Description: Leetstats releases for Debian and Ubuntu
+SHA256:
+ b90601c4887ad8548859f40d03b0483af9ffcd8fd4a38b291c075b9f260b2565              570 main/binary-amd64/Packages
+ 955b9a56d2099dd2a3472a4239922517bfac084ade1ec60634b2b5655b63d8b5              416 main/binary-amd64/Packages.gz
+ f95775c294c12b40a66119d67e199e5b7117ea7173f332f21718c737d9c4f205              570 main/binary-arm64/Packages
+ 4a1c2f6908e35ba2ec2e37a03f81adc797fea6ea1131928555e38ce8be91c981              417 main/binary-arm64/Packages.gz
+SHA512:
+ 6867629b9fc33a0e31edbd1bdbcb9c9e4ff2ed689ba8651b10bc67902b3931b14af4b4946b75dc8e3f750723231fbe4428e78542633a72210bd00fc6d2abc772              570 main/binary-amd64/Packages
+ ae9843b360011b4d9c766f1b85e5a9f15a7069d99208366bf1aa53cbc08fa608cff8f530ed44dab1d7447bc713b25de92f9c914eafc86148af8494cbd76d8da8              416 main/binary-amd64/Packages.gz
+ 07088791afbd905c5086c1f3910ae09a1a7c70fd677392eb9276ab01a73e4d9a92c091ed3ff946d601ef820ae886b3cbd3f3347531f7609414605ecc7bd038cf              570 main/binary-arm64/Packages
+ 8c21b75962dcccf377083c11611ed7d7b2e4243067fd321d89ec128167595718ab8ec429def24dbd53e8469c6ac158dcee2dd2f9e6aa1c0953589db43bc6111a              417 main/binary-arm64/Packages.gz
+-----BEGIN PGP SIGNATURE-----
+
+iJEEARYIADkWIQSQgkDW6+LlINSKJDcvelXfjFB2EwUCaw9qEBsUgAAAAAAEAA5t
+YW51MiwyLjUrMS4xMiwwLDMACgkQL3pV34xQdhOFWwD/WpX7e/AclbpVf4UIp0Pl
+tcOb04UYc/kLaQXsjVZtzz4A/2uP4YvHGjgg1YXHSqPwNV+6L/TwamdUdqB/X1GN
+iHUM
+=5G6j
+-----END PGP SIGNATURE-----
